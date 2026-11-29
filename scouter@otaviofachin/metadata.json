@@ -1,0 +1,7 @@
+{
+  "uuid": "scouter@otaviofachin",
+  "name": "Scouter",
+  "description": "Mostra, ao clicar, quanto de RAM está em uso e os 5 programas que mais pesam. Sem timer: só lê a memória quando o menu abre.",
+  "shell-version": ["49"],
+  "url": "https://github.com/Otaviofachin/scouter"
+}

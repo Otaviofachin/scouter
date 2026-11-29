@@ -1,0 +1,29 @@
+.scouter-summary-title {
+    font-weight: bold;
+    min-width: 3.5em;
+}
+
+.scouter-summary-usage {
+    padding-right: 1em;
+}
+
+.scouter-name {
+    min-width: 10em;
+    padding-right: 1em;
+}
+
+.scouter-others {
+    font-style: italic;
+}
+
+.scouter-percent {
+    min-width: 4em;
+    text-align: right;
+    font-feature-settings: "tnum";
+}
+
+.scouter-size {
+    min-width: 5.5em;
+    text-align: right;
+    font-feature-settings: "tnum";
+}
