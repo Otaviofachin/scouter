@@ -1,7 +1,5 @@
 # Scouter
 
-> *"It's over 9000!"* — o visor do Vegeta media o poder de luta. Este mede quem está pesando na sua RAM.
-
 Extensão do GNOME que mostra, **só quando você clica**, quanto de RAM o PC está usando e quais programas pesam mais naquele momento.
 
 ```
