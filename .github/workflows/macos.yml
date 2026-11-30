@@ -1,0 +1,28 @@
+name: macOS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  core-tests-linux:
+    name: Testes do núcleo (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path macos
+
+  app-build-macos:
+    name: Testes e build universal (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path macos
+      - run: macos/build.sh --universal
+      - run: ditto -c -k --keepParent macos/build/Scouter.app Scouter-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scouter-macos
+          path: Scouter-macos.zip

@@ -8,7 +8,7 @@ import {
     buildRanking,
     formatSize,
     formatPercent,
-} from '../scouter@otaviofachin/memory.js';
+} from '../memory.js';
 
 const meminfoSample = [
     'MemTotal:       14680064 kB',
