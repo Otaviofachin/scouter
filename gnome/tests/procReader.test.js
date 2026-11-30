@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {assertEqual, assertTrue, finish} from './assert.js';
-import {readSnapshot, readProcess} from '../scouter@otaviofachin/procReader.js';
+import {readSnapshot, readProcess} from '../procReader.js';
 
 async function runTests() {
     const startedAt = GLib.get_monotonic_time();

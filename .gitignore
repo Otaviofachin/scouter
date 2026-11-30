@@ -1,2 +1,4 @@
 dist/
 .superpowers/
+macos/.build/
+macos/build/

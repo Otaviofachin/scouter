@@ -1,6 +1,6 @@
 # Scouter
 
-Extensão do GNOME que mostra, **só quando você clica**, quanto de RAM o PC está usando e quais programas pesam mais naquele momento.
+Mostra, **só quando você clica**, quanto de RAM o computador está usando e quais programas pesam mais naquele momento. Roda como extensão do GNOME no Linux e como app de barra de menus no macOS.
 
 ```
 ┌─────────────────────────────────────┐
@@ -22,14 +22,15 @@ Inspirada no [rambar](https://github.com/GanzellaLorenzo/rambar), que faz algo p
 
 ## Leve de verdade
 
-- **Nenhum processo extra:** roda dentro do próprio GNOME Shell.
 - **Nenhum timer, nenhum polling:** com o menu fechado, não faz nada.
-- **Lê só no clique:** ao abrir o menu, lê `/proc` de forma assíncrona (cerca de 80 ms numa máquina com ~400 processos), mostra o resultado e volta a dormir.
-- **Não roda comandos** (`ps`, `free`, `top`): lê os arquivos do kernel direto.
+- **Lê só no clique:** ao abrir o menu, lê a memória, mostra o resultado e volta a dormir.
+- **Não roda comandos** (`ps`, `free`, `top`): lê direto do kernel.
+- **Linux:** nenhum processo extra, roda dentro do próprio GNOME Shell. Lê `/proc` de forma assíncrona (cerca de 80 ms numa máquina com ~400 processos).
+- **macOS:** um app nativo em Swift, sem dependências e sem ícone no Dock. Lê com chamadas do sistema (`sysctl`, Mach, `libproc`), sem abrir arquivo nenhum.
 
 ## Instalar
 
-Requer GNOME Shell 49.
+O mesmo comando nos dois sistemas: o `install.sh` detecta se é Linux ou macOS.
 
 ```sh
 git clone https://github.com/Otaviofachin/scouter.git
@@ -37,37 +38,66 @@ cd scouter
 ./install.sh
 ```
 
-Depois **saia e entre na sessão**. No Wayland, o GNOME só carrega uma extensão nova depois de relogar. O ícone aparece na barra superior.
+Para remover: `./uninstall.sh`.
 
-Para remover:
+### Linux (GNOME)
 
-```sh
-./uninstall.sh
-```
+Requer GNOME Shell 49. Depois de instalar, **saia e entre na sessão**: no Wayland, o GNOME só carrega uma extensão nova depois de relogar. O ícone aparece na barra superior.
+
+### macOS
+
+Requer macOS 13 (Ventura) ou mais novo e as Xcode Command Line Tools (`xcode-select --install`), porque o app é compilado na sua máquina. Assim o Gatekeeper não bloqueia nada e não é preciso baixar binário de terceiros.
+
+O `install.sh` compila, copia o app para `~/Applications/Scouter.app` e o deixa abrindo sozinho a cada login. O ícone aparece na barra de menus na hora. Para fechar, use "Sair do Scouter" no menu.
 
 ## Como os números são calculados
 
-- **RAM usada** = `MemTotal − MemAvailable` de `/proc/meminfo`, o mesmo critério do `free` e do Monitor do Sistema.
-- **Por programa:** soma o **PSS** (`/proc/<pid>/smaps_rollup`) de todos os processos do programa. O PSS divide a memória compartilhada entre os processos que a usam, então as dezenas de processos do Chrome não contam a mesma memória várias vezes.
-- **Agrupamento:** processos com o mesmo executável viram uma linha. Se o executável pertence a um app aberto, a linha usa o nome que o GNOME mostra no dock ("Google Chrome", "Zed"). Programas de terminal ficam com o próprio nome e o número de processos: `claude (2)`, `node (17)`. A única exceção é o Docker Desktop, que inclui a VM dele numa linha "Docker".
-- **Outros** = RAM usada − soma dos 5 primeiros. Junta os processos menores, os processos do sistema (que um usuário comum não consegue ler) e a memória do kernel, de forma que as 6 linhas somam a RAM usada.
+O ranking é o mesmo nas duas plataformas: os 5 programas que mais pesam e uma linha **Outros** = RAM usada − soma dos 5 primeiros. "Outros" junta os processos menores, os processos do sistema (que um usuário comum não consegue ler) e a memória do kernel, de forma que as 6 linhas somam a RAM usada.
+
+| | Linux | macOS |
+|---|---|---|
+| **RAM usada** | `MemTotal − MemAvailable` de `/proc/meminfo`, o critério do `free` e do Monitor do Sistema | memória de apps + residente + comprimida (`host_statistics64`), o "Memória usada" do Monitor de Atividade |
+| **Por processo** | **PSS** (`/proc/<pid>/smaps_rollup`): divide a memória compartilhada, então os processos do Chrome não contam a mesma memória várias vezes | **footprint** (`proc_pid_rusage`), a coluna "Memória" do Monitor de Atividade |
+| **Agrupamento** | mesmo executável vira uma linha; executável de app aberto usa o nome do dock ("Google Chrome") | tudo o que está dentro do mesmo `.app` vira uma linha, inclusive os helpers ("Google Chrome") |
+| **Exceção** | Docker Desktop inclui a VM `qemu` dele numa linha "Docker" | a VM do Docker Desktop (Virtualization.framework) entra na linha "Docker" |
+
+Programas de terminal ficam com o próprio nome e o número de processos: `claude (2)`, `node (17)`.
 
 ## Desenvolver
+
+### Linux
 
 A lógica fica separada do Shell e roda com `gjs` puro:
 
 ```sh
-gjs -m tests/memory.test.js       # parse, agrupamento, ranking, formatação
-gjs -m tests/procReader.test.js   # leitura real de /proc
+gjs -m gnome/tests/memory.test.js       # parse, agrupamento, ranking, formatação
+gjs -m gnome/tests/procReader.test.js   # leitura real de /proc
 ```
 
 | Arquivo | Papel |
 |---|---|
-| `scouter@otaviofachin/memory.js` | lógica pura, sem dependência do GNOME |
-| `scouter@otaviofachin/procReader.js` | leitura assíncrona de `/proc` com Gio |
-| `scouter@otaviofachin/extension.js` | ícone, menu e ciclo de vida |
+| `gnome/memory.js` | lógica pura, sem dependência do GNOME |
+| `gnome/procReader.js` | leitura assíncrona de `/proc` com Gio |
+| `gnome/extension.js` | ícone, menu e ciclo de vida |
 
 Para ver os logs da extensão: `journalctl --user -b -g scouter`.
+
+### macOS
+
+O núcleo (agrupamento, ranking, formatação) não depende do AppKit e os testes rodam também no Linux:
+
+```sh
+swift test --package-path macos
+macos/build.sh               # só no macOS: monta macos/build/Scouter.app
+macos/build.sh --universal   # arm64 + x86_64
+```
+
+| Pasta | Papel |
+|---|---|
+| `macos/Sources/ScouterCore/` | lógica pura, sem AppKit |
+| `macos/Sources/Scouter/` | leitura do kernel, ícone e menu |
+
+O CI compila o app universal e roda os testes em cada pull request.
 
 ## Licença
 
